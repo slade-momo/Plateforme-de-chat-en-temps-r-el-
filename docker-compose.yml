@@ -1,0 +1,45 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: chat-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - chat-network
+
+  server:
+    build: ./server
+    container_name: chat-server
+    restart: unless-stopped
+    environment:
+      - PORT=4000
+      - MONGO_URI=mongodb://mongo:27017/chatboutique
+      - CLIENT_ORIGIN=http://localhost:3000
+    ports:
+      - "4000:4000"
+    depends_on:
+      - mongo
+    networks:
+      - chat-network
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_SERVER_URL: http://localhost:4000
+    container_name: chat-client
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    networks:
+      - chat-network
+
+networks:
+  chat-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
